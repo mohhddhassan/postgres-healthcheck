@@ -3,12 +3,15 @@ package main
 import (
 	"errors"
 	"fmt"
+	"github.com/jackc/pgx/v5"
+	"context"
 )
 
 type Database struct {
 	Host	 string
 	Port	 int
 	User 	 string
+	Password string
 	Database string
 }
 
@@ -35,12 +38,26 @@ func main(){
 	database := Database{
 		Host :"localhost",
 		Port :90000,
-		User :"",
-		Database: "Testing",
+		User :"postgres",
+		Password : "postgres"
+		Database: "tester",
 	}
 
 	err := database.validate()
 	if err != nil{
 		fmt.Println(err)
 	}
+	func(db Database) Connect() (*pgx.conn,err){
+		ctx,cancel := context.WithTime(context.Background(),5*time.Second)
+		defer cancel()
+
+		dsn := fmt.Sprintf("postgres://%s:%s@%s:%d%s",db.User,db.Pasword,db.Host,db.Port,db.database)
+		conn, err := pgx.Connect(ctx,dsn)
+		if err !=null{
+			return nil,fmt.Errorf("Postgres connection Failed : %w",err)
+		}
+		return conn,nill
+	}	
+	conn, err := database.Connect() 
+	
 }
