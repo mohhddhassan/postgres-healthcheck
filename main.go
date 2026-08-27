@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/jackc/pgx/v5"
 	"context"
+	"time"
 )
 
 type Database struct {
@@ -34,30 +35,52 @@ func (db Database) validate() error {
 	}
 	return nil
 }
+
+func(db Database) Connect() (*pgx.Conn,error)  {
+		ctx,cancel := context.WithTimeout(context.Background(),5*time.Second,)
+		defer cancel()
+
+		dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s",db.User,db.Password,db.Host,db.Port,db.Database)
+		conn, err := pgx.Connect(ctx,dsn)
+
+		if err != nil {
+			return nil,fmt.Errorf("Postgres connection Failed : %w",err)
+		}
+		return conn,nil
+	}	
+
 func main(){
 	database := Database{
 		Host :"localhost",
-		Port :90000,
+		Port :5433,
 		User :"postgres",
-		Password : "postgres"
+		Password : "postgres",
 		Database: "tester",
 	}
-
+	result := 0
 	err := database.validate()
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	conn, err := database.Connect() 
 	if err != nil{
 		fmt.Println(err)
+		return
 	}
-	func(db Database) Connect() (*pgx.conn,err){
-		ctx,cancel := context.WithTime(context.Background(),5*time.Second)
-		defer cancel()
 
-		dsn := fmt.Sprintf("postgres://%s:%s@%s:%d%s",db.User,db.Pasword,db.Host,db.Port,db.database)
-		conn, err := pgx.Connect(ctx,dsn)
-		if err !=null{
-			return nil,fmt.Errorf("Postgres connection Failed : %w",err)
-		}
-		return conn,nill
-	}	
-	conn, err := database.Connect() 
+	ctx := context.Background()
+	res := conn.QueryRow(ctx,"SELECT 1;")
+	err = res.Scan(&result)
+
+	defer conn.Close(ctx)
 	
+	if err != nil{
+		fmt.Println(err)
+		return
+	}
+	if result == 1{
+		fmt.Println("Postgres HealthCheck Successful")
+	}
 }
